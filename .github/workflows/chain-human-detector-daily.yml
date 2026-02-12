@@ -1,0 +1,59 @@
+name: Chain Human Detector Daily
+
+on:
+  schedule:
+    - cron: '30 14 * * *'  # 14:30 UTC daily
+  workflow_dispatch:
+
+jobs:
+  daily-scaffold-and-log:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Ensure logs directory
+        run: mkdir -p logs
+
+      - name: Create daily log entry
+        id: make_log
+        run: |
+          TODAY=$(date -u +%Y-%m-%d)
+          LOG_FILE="logs/${TODAY}.md"
+          mkdir -p logs
+          cat > "$LOG_FILE" <<EOF
+# Daily log for ${TODAY}
+
+Summary:
+- Placeholder for daily notes on chain-human-detector progress.
+
+Next steps:
+- Fill in the details of what was implemented or learned today.
+
+EOF
+          echo "Created $LOG_FILE"
+
+      - name: Commit daily log
+        run: |
+          git config user.name "OpenClaw Bot"
+          git config user.email "bot@openclaw.local"
+          git add logs/*.md
+          if [ -n "$(git status --porcelain)" ]; then
+            git commit -m "Daily log: ${TODAY}"
+          else
+            echo "No changes to commit"
+          fi
+
+      - name: Push changes
+        uses: ad-m/github-push-action@v0.6.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          branch: main
